@@ -1,0 +1,257 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Weather App</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #2193b0, #6dd5ed);
+        }
+
+        .container {
+            width: 350px;
+            padding: 30px;
+            text-align: center;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.2);
+        }
+
+        h1 {
+            color: #2193b0;
+            margin-bottom: 20px;
+        }
+
+        .search {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            width: 70%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            outline: none;
+        }
+
+        button {
+            padding: 12px;
+            border: none;
+            background: #2193b0;
+            color: white;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #176b85;
+        }
+
+        .weather {
+            margin-top: 20px;
+            display: none;
+        }
+
+        .weather img {
+            width: 100px;
+        }
+
+        .temperature {
+            font-size: 45px;
+            font-weight: bold;
+            margin: 10px;
+        }
+
+        .description {
+            font-size: 20px;
+            text-transform: capitalize;
+        }
+
+        .details {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            padding-top: 15px;
+            border-top: 1px solid #ddd;
+        }
+
+        .details p {
+            font-size: 14px;
+            margin-top: 8px;
+        }
+
+        #message {
+            color: red;
+            margin-top: 15px;
+        }
+
+        .location-btn {
+            margin-top: 15px;
+            width: 100%;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Weather App</h1>
+
+    <div class="search">
+        <input type="text" id="city" placeholder="Enter city name">
+        <button onclick="getWeather()">Search</button>
+    </div>
+
+    <button class="location-btn" onclick="getLocationWeather()">
+        Use My Location
+    </button>
+
+    <p id="message"></p>
+
+    <div class="weather" id="weather">
+
+        <h2 id="cityName"></h2>
+
+        <img id="icon" src="" alt="Weather icon">
+
+        <div class="temperature" id="temperature"></div>
+
+        <div class="description" id="description"></div>
+
+        <div class="details">
+            <div>
+                <h3 id="humidity"></h3>
+                <p>Humidity</p>
+            </div>
+
+            <div>
+                <h3 id="wind"></h3>
+                <p>Wind Speed</p>
+            </div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    // Enter your OpenWeatherMap API key here
+    const API_KEY = "YOUR_API_KEY";
+
+    async function getWeather() {
+
+        const city = document.getElementById("city").value.trim();
+
+        if (city === "") {
+            document.getElementById("message").innerText =
+                "Please enter a city name";
+            return;
+        }
+
+        const url =
+        `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
+
+        fetchWeather(url);
+    }
+
+    async function fetchWeather(url) {
+
+        const message = document.getElementById("message");
+        const weather = document.getElementById("weather");
+
+        message.innerText = "Loading...";
+        weather.style.display = "none";
+
+        try {
+
+            const response = await fetch(url);
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Weather not found");
+            }
+
+            message.innerText = "";
+
+            document.getElementById("cityName").innerText =
+                data.name + ", " + data.sys.country;
+
+            document.getElementById("temperature").innerText =
+                Math.round(data.main.temp) + "°C";
+
+            document.getElementById("description").innerText =
+                data.weather[0].description;
+
+            document.getElementById("icon").src =
+                `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+            document.getElementById("humidity").innerText =
+                data.main.humidity + "%";
+
+            document.getElementById("wind").innerText =
+                data.wind.speed + " m/s";
+
+            weather.style.display = "block";
+
+        } catch (error) {
+
+            message.innerText = error.message;
+            weather.style.display = "none";
+
+        }
+    }
+
+    function getLocationWeather() {
+
+        if (!navigator.geolocation) {
+            document.getElementById("message").innerText =
+                "Location is not supported by your browser";
+            return;
+        }
+
+        document.getElementById("message").innerText =
+            "Getting your location...";
+
+        navigator.geolocation.getCurrentPosition(
+
+            (position) => {
+
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+
+                const url =
+                `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
+
+                fetchWeather(url);
+
+            },
+
+            () => {
+                document.getElementById("message").innerText =
+                    "Unable to get your location. Allow location access.";
+            }
+
+        );
+    }
+
+</script>
+
+</body>
+</html>
